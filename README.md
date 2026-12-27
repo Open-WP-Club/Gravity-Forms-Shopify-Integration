@@ -63,7 +63,7 @@ Your Gravity Form must include:
 3. Creates/updates customer in Shopify with:
    - Email address
    - First/last name (if provided)
-   - Marketing subscription with confirmed opt-in consent
+   - Marketing subscription with single opt-in consent
    - Custom tags
    - Proper consent timestamps
 
