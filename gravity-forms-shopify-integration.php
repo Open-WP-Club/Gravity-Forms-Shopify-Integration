@@ -4,7 +4,9 @@
  * Plugin Name: Gravity Forms Shopify Integration
  * Tested up to: 7.1.4
  * Description: Sends Gravity Forms submissions to Shopify customer database
- * Version: 1.0.0
+ * Version: 1.1.0
+ * License: GPL-2.0-or-later
+ * Text Domain: gravity-forms-shopify-integration
  * Author: Gabriel Kanev
  * Author URI: https://gkanev.com
  * Requires at least: 5.0
@@ -18,6 +20,8 @@ if (!defined('ABSPATH')) {
 
 class GF_Shopify_Integration
 {
+  /** A supported Admin API version: Shopify retires each about a year after release. */
+  const API_VERSION = '2026-01';
 
   private $shopify_domain;
   private $admin_api_token;
@@ -46,7 +50,7 @@ class GF_Shopify_Integration
 
   public function add_settings_link($links)
   {
-    $settings_link = '<a href="' . admin_url('options-general.php?page=gf-shopify-settings') . '">' . __('Settings') . '</a>';
+    $settings_link = '<a href="' . esc_url(admin_url('options-general.php?page=gf-shopify-settings')) . '">' . esc_html__('Settings', 'gravity-forms-shopify-integration') . '</a>';
     array_unshift($links, $settings_link);
     return $links;
   }
@@ -65,7 +69,7 @@ class GF_Shopify_Integration
     $log_entry = "[{$timestamp}] GF Shopify ({$level}): {$message}";
 
     // WordPress debug log
-    error_log($log_entry);
+    error_log($log_entry); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- opt-in debug logging
 
     // Store in custom option for admin display
     $logs = get_option('gf_shopify_debug_logs', array());
@@ -94,7 +98,7 @@ class GF_Shopify_Integration
   {
     $retention_days = get_option('gf_shopify_log_retention_days', 7);
     $logs = get_option('gf_shopify_debug_logs', array());
-    $cutoff_date = date('Y-m-d', strtotime("-{$retention_days} days"));
+    $cutoff_date = gmdate('Y-m-d', strtotime('-' . absint($retention_days) . ' days'));
 
     $logs = array_filter($logs, function ($log) use ($cutoff_date) {
       return $log['date'] >= $cutoff_date;
@@ -127,7 +131,7 @@ class GF_Shopify_Integration
   public function settings_page()
   {
     // Handle clear logs action
-    if (isset($_GET['clear_logs']) && $_GET['clear_logs'] == '1') {
+    if (isset($_GET['clear_logs'], $_GET['_wpnonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'])), 'gf_shopify_clear_logs')) {
       delete_option('gf_shopify_debug_logs');
       echo '<div class="notice notice-success"><p>Debug logs cleared successfully.</p></div>';
     }
@@ -292,7 +296,7 @@ class GF_Shopify_Integration
                       'info' => '#0073aa'
                     );
                     $color = $level_color[$log['level']] ?? '#333';
-                    echo '<div style="margin-bottom: 5px; color: ' . $color . ';">';
+                    echo '<div style="margin-bottom: 5px; color: ' . esc_attr($color) . ';">';
                     echo '<strong>' . esc_html($log['timestamp']) . '</strong> [' . strtoupper(esc_html($log['level'])) . '] ';
                     echo esc_html($log['message']);
                     echo '</div>';
@@ -302,7 +306,7 @@ class GF_Shopify_Integration
               ?>
             </div>
             <p style="margin-top: 10px;">
-              <a href="<?php echo admin_url('options-general.php?page=gf-shopify-settings&clear_logs=1'); ?>"
+              <a href="<?php echo esc_url(wp_nonce_url(admin_url('options-general.php?page=gf-shopify-settings&clear_logs=1'), 'gf_shopify_clear_logs')); ?>"
                 class="button"
                 onclick="return confirm('Are you sure you want to clear all logs?');">Clear Logs</a>
             </p>
@@ -329,7 +333,7 @@ class GF_Shopify_Integration
     $email = $this->get_field_value($entry, $form, 'email');
     if (empty($email)) {
       $this->log('No email found in form submission', 'error');
-      $this->log('Available entry data: ' . print_r(array_keys($entry), true));
+      $this->log('Available entry fields: ' . implode(', ', array_keys($entry)));
       return;
     }
 
@@ -397,6 +401,53 @@ class GF_Shopify_Integration
     return $domain;
   }
 
+  /**
+   * Send one Admin API request.
+   *
+   * @return array{code:int,body:string,data:mixed}|null null when the request failed to send
+   */
+  private function shopify_request($method, $domain, $path, $body = null)
+  {
+    $url = 'https://' . $domain . '/admin/api/' . self::API_VERSION . '/' . $path;
+    $args = array(
+      'method' => $method,
+      'timeout' => 30,
+      'redirection' => 0,
+      'headers' => array(
+        'Content-Type' => 'application/json',
+        'X-Shopify-Access-Token' => $this->admin_api_token,
+      ),
+    );
+    if ($body !== null) {
+      $args['body'] = wp_json_encode($body);
+    }
+
+    $this->log("Sending {$method} request to: {$url}");
+    $response = wp_remote_request($url, $args);
+    if (is_wp_error($response)) {
+      $this->log('HTTP error: ' . $response->get_error_message(), 'error');
+      return null;
+    }
+
+    $code = (int) wp_remote_retrieve_response_code($response);
+    $raw = (string) wp_remote_retrieve_body($response);
+    $this->log("API Response - HTTP Code: {$code}" . ($raw !== '' ? ' - ' . substr($raw, 0, 500) : ''));
+    return array('code' => $code, 'body' => $raw, 'data' => json_decode($raw, true));
+  }
+
+  /**
+   * The consent the form gives: the visitor opted in once, without a
+   * confirmation email, so it is a single opt-in.
+   */
+  private function email_marketing_consent()
+  {
+    return array(
+      'state' => 'subscribed',
+      'opt_in_level' => 'single_opt_in',
+      'consent_updated_at' => gmdate('c'),
+    );
+  }
+
   private function create_shopify_customer($email, $first_name = '', $last_name = '')
   {
     if (empty($this->shopify_domain) || empty($this->admin_api_token)) {
@@ -414,184 +465,96 @@ class GF_Shopify_Integration
       return false;
     }
 
-    $url = "https://{$clean_domain}/admin/api/2023-10/customers.json";
+    $tags = implode(', ', array_filter(array_map('trim', explode(',', (string) get_option('gf_shopify_customer_tags', 'newsletter')))));
+    $this->log("Tags to apply: {$tags}");
 
-    // Prepare customer tags
-    $tags = get_option('gf_shopify_customer_tags', 'newsletter');
-    $tags_array = array_map('trim', explode(',', $tags));
-
-    $this->log("Tags to apply: " . implode(', ', $tags_array));
-
-    $customer_data = array(
+    $result = $this->shopify_request('POST', $clean_domain, 'customers.json', array(
       'customer' => array(
         'email' => $email,
         'first_name' => $first_name,
         'last_name' => $last_name,
-        'tags' => implode(', ', $tags_array),
-        'accepts_marketing' => true,
-        'accepts_marketing_updated_at' => date('c'),
-        'email_marketing_consent' => array(
-          'state' => 'subscribed',
-          'opt_in_level' => 'confirmed_opt_in',
-          'consent_updated_at' => date('c')
-        )
-      )
-    );
-
-    $this->log("Customer data prepared: " . json_encode($customer_data));
-
-    $headers = array(
-      'Content-Type: application/json',
-      'X-Shopify-Access-Token: ' . $this->admin_api_token
-    );
-
-    $ch = curl_init();
-    curl_setopt($ch, CURLOPT_URL, $url);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($customer_data));
-    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 30);
-    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true); // Follow redirects
-    curl_setopt($ch, CURLOPT_MAXREDIRS, 3); // Max 3 redirects
-
-    $this->log("Sending API request to: {$url}");
-
-    $response = curl_exec($ch);
-    $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $effective_url = curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
-    $curl_error = curl_error($ch);
-    curl_close($ch);
-
-    $this->log("API Response - HTTP Code: {$http_code}");
-
-    if ($effective_url !== $url) {
-      $this->log("URL Redirect detected - Original: {$url}, Final: {$effective_url}", 'error');
-    }
-
-    if (!empty($curl_error)) {
-      $this->log("CURL Error: {$curl_error}", 'error');
+        'tags' => $tags,
+        'email_marketing_consent' => $this->email_marketing_consent(),
+      ),
+    ));
+    if ($result === null) {
       return false;
     }
 
-    if ($response) {
-      $this->log("API Response Body: " . substr($response, 0, 500) . (strlen($response) > 500 ? '...' : ''));
-    }
-
-    if ($http_code === 201) {
+    if ($result['code'] === 201) {
       $this->log("Customer created successfully", 'success');
-      if ($response) {
-        $response_data = json_decode($response, true);
-        if (isset($response_data['customer']['accepts_marketing'])) {
-          $marketing_status = $response_data['customer']['accepts_marketing'] ? 'subscribed' : 'not subscribed';
-          $this->log("Customer marketing status: {$marketing_status}");
-        }
-      }
       return true;
-    } elseif ($http_code === 422) {
-      $this->log("Customer might already exist (422), trying to update");
-      return $this->update_existing_customer($email);
-    } else {
-      $this->log("API Error - HTTP {$http_code}: {$response}", 'error');
-      return false;
     }
+    if ($result['code'] === 422) {
+      $this->log("Customer might already exist (422), trying to update");
+      return $this->update_existing_customer($clean_domain, $email, $tags);
+    }
+    $this->log("API Error - HTTP {$result['code']}: {$result['body']}", 'error');
+    return false;
   }
 
-  private function update_existing_customer($email)
+  private function update_existing_customer($clean_domain, $email, $tags)
   {
     $this->log("Searching for existing customer: {$email}");
 
-    // Clean and validate domain
-    $clean_domain = $this->clean_shopify_domain($this->shopify_domain);
-    if (!$clean_domain) {
-      $this->log("Invalid Shopify domain format during customer search: {$this->shopify_domain}", 'error');
+    // The query must be URL-encoded: a "+" in an email would become a space.
+    $result = $this->shopify_request('GET', $clean_domain, 'customers/search.json?query=' . rawurlencode('email:' . $email) . '&fields=id,email,tags');
+    if ($result === null) {
+      return false;
+    }
+    if ($result['code'] !== 200) {
+      $this->log("Failed to search for customer - HTTP {$result['code']}: {$result['body']}", 'error');
       return false;
     }
 
-    // First, find the customer by email
-    $search_url = "https://{$clean_domain}/admin/api/2023-10/customers/search.json?query=email:{$email}";
-
-    $headers = array(
-      'X-Shopify-Access-Token: ' . $this->admin_api_token
-    );
-
-    $ch = curl_init();
-    curl_setopt($ch, CURLOPT_URL, $search_url);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 30);
-
-    $response = curl_exec($ch);
-    $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curl_error = curl_error($ch);
-    curl_close($ch);
-
-    if (!empty($curl_error)) {
-      $this->log("CURL Error during customer search: {$curl_error}", 'error');
-      return false;
+    // Search is fuzzy: take only the customer with exactly this email.
+    $customer = null;
+    foreach ((array) ($result['data']['customers'] ?? array()) as $candidate) {
+      if (isset($candidate['email']) && strcasecmp($candidate['email'], $email) === 0) {
+        $customer = $candidate;
+        break;
+      }
     }
-
-    $this->log("Customer search response - HTTP Code: {$http_code}");
-
-    if ($http_code !== 200) {
-      $this->log("Failed to search for customer - HTTP {$http_code}: {$response}", 'error');
-      return false;
-    }
-
-    $data = json_decode($response, true);
-    if (empty($data['customers'])) {
+    if (!$customer) {
       $this->log("Customer not found in search results", 'error');
       return false;
     }
 
-    $customer_id = $data['customers'][0]['id'];
+    $customer_id = (int) $customer['id'];
     $this->log("Found existing customer with ID: {$customer_id}");
 
-    // Update existing customer's marketing preferences
-    $update_url = "https://{$clean_domain}/admin/api/2023-10/customers/{$customer_id}.json";
+    // Keep the customer's tags and add ours.
+    $all_tags = array_unique(array_filter(array_map('trim', array_merge(
+      explode(',', (string) ($customer['tags'] ?? '')),
+      explode(',', $tags)
+    ))));
 
-    $update_data = array(
+    $result = $this->shopify_request('PUT', $clean_domain, "customers/{$customer_id}.json", array(
       'customer' => array(
         'id' => $customer_id,
-        'accepts_marketing' => true,
-        'marketing_opt_in_level' => 'confirmed_opt_in'
-      )
-    );
-
-    $headers = array(
-      'Content-Type: application/json',
-      'X-Shopify-Access-Token: ' . $this->admin_api_token
-    );
-
-    $ch = curl_init();
-    curl_setopt($ch, CURLOPT_URL, $update_url);
-    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'PUT');
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($update_data));
-    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 30);
-
-    $response = curl_exec($ch);
-    $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-
-    if ($http_code === 200) {
+        'tags' => implode(', ', $all_tags),
+        'email_marketing_consent' => $this->email_marketing_consent(),
+      ),
+    ));
+    if ($result !== null && $result['code'] === 200) {
       $this->log("Updated existing customer marketing preferences", 'success');
       return true;
-    } else {
-      $this->log("Failed to update customer marketing preferences - HTTP {$http_code}: {$response}", 'error');
-      return false;
     }
+    if ($result !== null) {
+      $this->log("Failed to update customer marketing preferences - HTTP {$result['code']}: {$result['body']}", 'error');
+    }
+    return false;
   }
 }
 
 // Initialize the plugin
 new GF_Shopify_Integration();
 
-// Activation hook to check dependencies
-register_activation_hook(__FILE__, function () {
-  if (!class_exists('GFForms')) {
-    deactivate_plugins(plugin_basename(__FILE__));
-    wp_die('This plugin requires Gravity Forms to be installed and activated.');
+// Gravity Forms is a commercial plugin, so it cannot be a Requires Plugins
+// dependency: without it, nothing is sent and the admin is told why.
+add_action('admin_notices', function () {
+  if (class_exists('GFForms') || !current_user_can('activate_plugins')) {
+    return;
   }
+  echo '<div class="notice notice-warning"><p>' . esc_html__('Gravity Forms Shopify Integration needs Gravity Forms to be installed and active.', 'gravity-forms-shopify-integration') . '</p></div>';
 });
