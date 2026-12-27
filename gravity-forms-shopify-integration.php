@@ -297,7 +297,7 @@ class GF_Shopify_Integration
                     );
                     $color = $level_color[$log['level']] ?? '#333';
                     echo '<div style="margin-bottom: 5px; color: ' . esc_attr($color) . ';">';
-                    echo '<strong>' . esc_html($log['timestamp']) . '</strong> [' . strtoupper(esc_html($log['level'])) . '] ';
+                    echo '<strong>' . esc_html($log['timestamp']) . '</strong> [' . esc_html(strtoupper($log['level'])) . '] ';
                     echo esc_html($log['message']);
                     echo '</div>';
                   }
