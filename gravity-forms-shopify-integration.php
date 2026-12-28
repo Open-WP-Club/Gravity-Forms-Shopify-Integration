@@ -9,8 +9,10 @@
  * Text Domain: gravity-forms-shopify-integration
  * Author: Gabriel Kanev
  * Author URI: https://gkanev.com
- * Requires at least: 5.0
- * Requires PHP: 7.4
+ * Requires at least: 6.8
+ * Requires PHP: 8.2
+ * Plugin URI: https://github.com/Open-WP-Club/Gravity-Forms-Shopify-Integration
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  */
 
 // Prevent direct access

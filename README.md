@@ -14,8 +14,8 @@ A WordPress plugin that automatically sends Gravity Forms submissions to your Sh
 
 ## Requirements
 
-- WordPress 5.0+
-- PHP 7.4+
+- WordPress 6.8+
+- PHP 8.2+
 - Gravity Forms plugin
 - Shopify store with Admin API access
 
