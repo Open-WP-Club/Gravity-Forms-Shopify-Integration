@@ -4,7 +4,7 @@
  * Plugin Name: Gravity Forms Shopify Integration
  * Tested up to: 7.1.4
  * Description: Sends Gravity Forms submissions to Shopify customer database
- * Version: 1.1.0
+ * Version: 1.2.0
  * License: GPL-2.0-or-later
  * Text Domain: gravity-forms-shopify-integration
  * Author: Gabriel Kanev
