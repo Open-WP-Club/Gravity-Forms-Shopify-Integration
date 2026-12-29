@@ -128,6 +128,15 @@ class GF_Shopify_Integration
     register_setting('gf_shopify_settings', 'gf_shopify_customer_tags');
     register_setting('gf_shopify_settings', 'gf_shopify_enable_logging');
     register_setting('gf_shopify_settings', 'gf_shopify_log_retention_days');
+    register_setting(
+      'gf_shopify_settings',
+      'gf_shopify_keep_data',
+      array(
+        'type'              => 'string',
+        'default'           => 'no',
+        'sanitize_callback' => static fn( $value ) => 'yes' === $value ? 'yes' : 'no',
+      )
+    );
   }
 
   public function settings_page()
@@ -233,6 +242,16 @@ class GF_Shopify_Integration
                   <td>
                     <input type="number" name="gf_shopify_log_retention_days" value="<?php echo esc_attr(get_option('gf_shopify_log_retention_days', 7)); ?>" class="small-text" min="1" max="30" />
                     <p class="description">Automatically delete logs older than this many days (1-30)</p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><?php esc_html_e( 'Uninstall', 'gravity-forms-shopify-integration' ); ?></th>
+                  <td>
+                    <label>
+                      <input type="checkbox" name="gf_shopify_keep_data" value="yes" <?php checked( 'yes', get_option( 'gf_shopify_keep_data' ) ); ?> />
+                      <?php esc_html_e( 'Keep data when the plugin is deleted', 'gravity-forms-shopify-integration' ); ?>
+                    </label>
+                    <p class="description"><?php esc_html_e( 'When unticked, deleting the plugin from the Plugins screen also removes its settings and data.', 'gravity-forms-shopify-integration' ); ?></p>
                   </td>
                 </tr>
               </table>
