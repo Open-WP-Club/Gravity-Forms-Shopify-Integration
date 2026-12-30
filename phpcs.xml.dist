@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<ruleset name="gravity-forms-shopify-integration">
+	<description>Coding standard for gravity-forms-shopify-integration: the shared Open WP Club rules.</description>
+
+	<file>gravity-forms-shopify-integration.php</file>
+	<file>uninstall.php</file>
+
+	<rule ref="OpenWPClub"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="gravity-forms-shopify-integration"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="gravity_forms_shopify_integration"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

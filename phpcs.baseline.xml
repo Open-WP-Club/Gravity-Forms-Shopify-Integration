@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpcs-baseline version="3.13.6">
+<violation file="gravity-forms-shopify-integration.php" sniff="Universal.Operators.StrictComparisons.LooseNotEqual" signature="75e66c35247d00bee6b73a852065f46e73f66ad9"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.Files.FileName.InvalidClassFileName" signature="9166a7b7093b6ef318e436c6b16866e360ab4381"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound" signature="2747ccf180a407237032e6569385f16e2c9fed1a"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="03b103cd3007d5f5a773e3fd56415f0310ae0392"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="3f9afdfb43cdb6c1352aa958e52f36432fe13e49"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="46137a48f79fe9624a40f2175575a788ef5b602f"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="4e0e613a8d2f268275d3fd7e7912fc52cd9b2482"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="5e703f5c44a453e4ca67041942625269d0fe7c8d"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="68143b4bdba4d14b1001bde5f2c40f9b95ec3d9d"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="6e7483dd6ceb986b1c6fd5f8c47191b108049e7b"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="a80aa9658c2f8114d9c2dce49c47cade89502565"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="ac8d539de5ce8fbbbe300864db098d045df93532"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="b7492cc30e943a4d10dd66434b3783ad7783778f"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="e27d6bf2b70ecc9b23481b7d8758cadb32744833"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="e82680c7596ff6863592b809fea93e872d5321f2"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="f1d8ac2c3e7dc8922b2d4628105e35786cf2017c"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="f62673d3783aa4175637ecb0b98df63c7a7dc9e6"/>
+<violation file="gravity-forms-shopify-integration.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="f7693c317f4ba30718711020f2a81345d1b00e9b"/>
+<violation file="uninstall.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound" signature="9e18b6a5711e4fb6b74fb77a0c19773791550922"/>
+<violation file="uninstall.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound" signature="e9ce3c26fb4c40f73e73c99560ca08ebbbae94aa"/>
+</phpcs-baseline>
+
