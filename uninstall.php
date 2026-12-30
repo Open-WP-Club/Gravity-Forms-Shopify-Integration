@@ -30,7 +30,12 @@ function gf_shopify_uninstall_site() {
 }
 
 if ( is_multisite() ) {
-	foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $gf_shopify_site_id ) {
+	foreach ( get_sites(
+		array(
+			'fields' => 'ids',
+			'number' => 0,
+		)
+	) as $gf_shopify_site_id ) {
 		switch_to_blog( $gf_shopify_site_id );
 		gf_shopify_uninstall_site();
 		restore_current_blog();

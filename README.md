@@ -113,7 +113,7 @@ For issues and questions:
 
 ## License
 
-Licensed under the Apache License 2.0. See the LICENSE file for details.
+Licensed under the GPL v2 or later. See the LICENSE file for details.
 
 ## Author
 
