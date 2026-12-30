@@ -20,6 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+define( 'GRAVITY_FORMS_SHOPIFY_INTEGRATION_VERSION', '1.2.0' );
+
 class GF_Shopify_Integration {
 
 	/** A supported Admin API version: Shopify retires each about a year after release. */
